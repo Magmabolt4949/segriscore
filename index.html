@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SegriScore MVP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working tool for housekeeping staff and RWA committees: plain, fast, confident.
+   IDEA: the four colour-coded bins at a flat's door; every screen speaks in those four colours.
+   PICTURE: the collector's check card itself, with four big stream tiles.
+   COLOUR and TYPE: white paper, deep bin-green ink band, the four stream colours as the only accents; Archivo + Inter.
+   LAYOUT: app shell with tabs; one calm column on phones, two columns on wide screens. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#0f1512);--card:light-dark(#fff,#18201b);--ink:light-dark(#12201a,#e8efe9);--mute:light-dark(#5b6b62,#9db0a4);--line:light-dark(#dfe5e0,#2a352e);--band:#0f3d2a;--wet:#2e9e57;--dry:#2f6fd6;--san:#d64545;--spc:light-dark(#2b2b2b,#c9c9c9);--ok:#1f8a4c;--bad:#d64545;--amb:#e0a100}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0}
+header{background:var(--band);color:#fff;padding:14px max(4vw,14px) 0}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}.brand h1{font-size:24px;font-weight:800}
+.dots{display:flex;gap:4px}.dots i{width:10px;height:10px;border-radius:3px;display:block}
+.mode{font-size:13px;opacity:.85}
+nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+nav a{color:#cfe6d8;text-decoration:none;padding:10px 14px;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1120px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.g2{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{font-size:20px;margin-bottom:10px}.card h3{font-size:16px;margin:14px 0 8px}
+.mute{color:var(--mute);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btn,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+button,.btn{cursor:pointer;font-weight:600}
+button.pri,.btn.pri{background:var(--band);color:#fff;border-color:var(--band)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--dry);outline-offset:2px}
+input[type=number]{width:100%}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.btn input{display:none}
+.flats{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:220px;overflow:auto}
+.flats button{padding:6px 4px;font-size:14px;min-height:40px}
+.flats button.done{background:light-dark(#e3f3e8,#173323);border-color:var(--ok)}
+.flats button.sel{outline:3px solid var(--band)}
+.stream{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);margin-top:8px;border-left:8px solid var(--c)}
+.stream b{display:block}.stream small{color:var(--mute)}
+.stream button{min-width:64px;font-size:20px}
+.stream button.y{background:var(--ok);color:#fff;border-color:var(--ok)}
+.stream button.n{background:var(--bad);color:#fff;border-color:var(--bad)}
+.ai{margin-top:10px;padding:10px;border-radius:12px;background:light-dark(#f1f4ff,#17203a);font-size:14px}
+.ai.warn{background:light-dark(#fff1f1,#3a1717)}
+.thumb{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.big{font:800 clamp(44px,9vw,72px)/1 Archivo,sans-serif}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{font:800 30px/1.1 Archivo,sans-serif;display:block}.kpi span{font-size:13px;color:var(--mute)}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px}
+.bar div{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar div i{display:block;height:100%;border-radius:7px}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:8px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:11px;color:var(--mute)}
+.cols i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--wet);min-height:2px}
+.pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;color:#fff}
+.G{background:var(--ok)}.A{background:var(--amb);color:#1d1600}.kpi .pill{color:#fff;font-size:15px}.kpi .pill.A{color:#1d1600}.R{background:var(--bad)}.N{background:#8a958f}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.qr{border:1px dashed var(--line);border-radius:12px;padding:10px;text-align:center;background:#fff;color:#111}
+.qr svg{width:100%;height:auto}.qr b{font:800 20px Archivo,sans-serif;display:block}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--band);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.banner{background:light-dark(#fff6d6,#3a3010);border:1px solid var(--amb);border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:14px}
+textarea{width:100%;min-height:120px;font:13px monospace;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.dial{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.dial div{width:118px;height:118px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center}
+.timer{font-variant-numeric:tabular-nums;font-weight:700}
+@media(max-width:600px){.stream button{min-width:54px}.bar{grid-template-columns:5.5em minmax(0,1fr) 3em}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media print{header,.noprint{display:none}main{padding:0}.qr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand"><div class="dots"><i style="background:var(--wet)"></i><i style="background:var(--dry)"></i><i style="background:var(--san)"></i><i style="background:#cfcfcf"></i></div><h1>SegriScore</h1></div>
+    <div class="mode" id="mode">Loading…</div>
+  </div>
+  <nav id="nav">
+    <a href="#collect" data-v="collect">Collector</a>
+    <a href="#resident" data-v="resident">Resident</a>
+    <a href="#rwa" data-v="rwa">RWA</a>
+    <a href="#setup" data-v="setup">Setup</a>
+  </nav>
+</header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const ST=[['wet','Wet','गीला','var(--wet)','Kitchen & garden waste'],['dry','Dry','सूखा','var(--dry)','Paper, plastic, metal, glass'],['san','Sanitary','सैनिटरी','var(--san)','Diapers, pads, tissues'],['spc','Special care','विशेष देखभाल','var(--spc)','Batteries, bulbs, medicines, paint']];
+const TIPS={wet:'Keep plastic, foil and tea bags out of the green bin. Line it with newspaper, not a plastic bag.',dry:'Rinse food containers before they go in the blue bin; leftover food spoils the recyclables.',san:'Wrap diapers and pads in newspaper and keep them in the red bin, never with dry waste.',spc:'Batteries, bulbs, medicines and paint go in the special-care bin, never in wet or dry.'};
+const ITEMS=[['vegetable peels','wet'],['leftover food','wet'],['tea leaves / coffee grounds','wet'],['eggshells','wet'],['fruit seeds and peels','wet'],['flowers / puja waste','wet'],['garden leaves','wet'],['meat and fish bones','wet'],['newspaper','dry'],['cardboard boxes','dry'],['plastic bottles (rinsed)','dry'],['milk packets (rinsed)','dry'],['chips / snack wrappers','dry'],['glass bottles','dry'],['metal cans','dry'],['old clothes','dry'],['thermocol','dry'],['tetra pak / juice cartons','dry'],['plastic bags','dry'],['diapers','san'],['sanitary pads','san'],['used tissues','san'],['cotton swabs / bandages','san'],['condoms','san'],['batteries','spc'],['tube lights / CFL bulbs','spc'],['expired medicines','spc'],['syringes / needles','spc'],['paint cans','spc'],['phone chargers / e-waste','spc'],['mosquito repellent refills','spc'],['broken glass (wrapped)','spc'],['nail polish / chemicals','spc']];
+const DEF={name:'Demo Society',towers:'A,B,C',floors:5,perFloor:4,rebate:50,surcharge:100,green:85,red:60};
+const S={mode:'local',db:null,cfg:{...DEF},days:{},lang:'en',view:'collect',flat:null,t0:0,cur:null,res:null,sample:null};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)};
+const dkey=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const today=()=>dkey(new Date());
+const back=(n,from)=>{const out=[],d=from?new Date(from+'T12:00:00'):new Date();for(let i=0;i<n;i++){const x=new Date(d);x.setDate(d.getDate()-i);out.push(dkey(x))}return out};
+const ago=n=>back(n+1)[n];
+const L=(en,hi)=>S.lang==='hi'&&hi?hi:en;
+const pct=v=>v==null?'–':Math.round(v)+'%';
+
+function flats(c=S.cfg){const out=[];for(const t of String(c.towers).split(',').map(s=>s.trim()).filter(Boolean))for(let f=1;f<=+c.floors;f++)for(let u=1;u<=+c.perFloor;u++)out.push(t+'-'+f+String(u).padStart(2,'0'));return out}
+const towerOf=f=>f.split('-')[0];
+function recScore(r){let g=0,o=0;for(const [k] of ST){const v=r?.s?.[k];if(v===1||v===0){g++;o+=v}}return g?100*o/g:null}
+function flatStats(f,dates){let sum=0,n=0,clean=0;const st={};for(const [k] of ST)st[k]={g:0,o:0};for(const d of dates){const r=S.days[d]?.checks?.[f];const sc=recScore(r);if(sc==null)continue;sum+=sc;n++;if(sc===100)clean++;for(const [k] of ST){const v=r.s[k];if(v===1||v===0){st[k].g++;st[k].o+=v}}}return{score:n?sum/n:null,n,clean,st}}
+function status(sc){if(sc==null)return['N','No data'];if(sc>=S.cfg.green)return['G','Green'];if(sc<S.cfg.red)return['R','Red'];return['A','Amber']}
+function dayRate(d){const c=S.days[d]?.checks||{};let s=0,n=0;for(const k in c){const v=recScore(c[k]);if(v!=null){s+=v;n++}}return n?s/n:null}
+function socScore(dates){const all=flats().map(f=>flatStats(f,dates).score).filter(v=>v!=null);return all.length?all.reduce((a,b)=>a+b,0)/all.length:null}
+
+/* ---------- storage: shared society db when available, this device otherwise ---------- */
+function loadLocal(){S.cfg={...DEF,...ls('ss_cfg',{})};S.days=ls('ss_days',{})}
+async function saveCfg(c){S.cfg=c;if(S.db)await S.db.doc('society/config').set(c);else lss('ss_cfg',c);render()}
+async function writeDay(d,patch){
+  if(!S.db){const day=S.days[d]||(S.days[d]={date:d,checks:{}});if(patch.checks)Object.assign(day.checks,patch.checks);if(patch.kg)day.kg=patch.kg;lss('ss_days',S.days);render();return}
+  const ref=S.db.doc('days/'+d);
+  try{await ref.update(patch)}catch(e){if(e&&e.code==='invalid_argument'){await ref.set({date:d,checks:{},...patch})}else throw e}
+}
+async function delDay(d){if(S.db)await S.db.doc('days/'+d).delete();else{delete S.days[d];lss('ss_days',S.days)}}
+async function initDb(){
+  if(!window.claude||!window.claude.use){loadLocal();setMode();render();return}
+  let db=null;try{db=await window.claude.use('db')}catch(e){}
+  if(!db){loadLocal();setMode();render();return}
+  S.db=db;S.mode='shared';S.days={};setMode('Connecting…');
+  const timer=setTimeout(()=>setMode('Shared data not reachable yet'),10000);
+  db.doc('society/config').onSnapshot(s=>{S.cfg=s.exists?{...DEF,...s.data()}:{...DEF};render()},()=>{});
+  db.collection('days').onSnapshot(q=>{const o={};for(const d of q.docs)o[d.id]=d.data();S.days=o;if(!q.metadata.fromCache){clearTimeout(timer);setMode()}render()},e=>{clearTimeout(timer);setMode('Shared data unavailable')});
+}
+function setMode(m){$('#mode').textContent=m||(S.mode==='shared'?'● Live: synced across devices':'● Saved on this device');}
+
+/* ---------- AI contamination check ---------- */
+async function shrink(file,max){const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c}
+async function getSample(){if(S.sample!==null)return S.sample;S.sample=false;try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){const lim=await s.limits();if(lim&&lim.images)S.sample=s}}}catch(e){}return S.sample}
+async function aiCheck(blob){
+  const s=await getSample();if(!s)return{err:'AI photo check is in pilot and switched off on this deployment. Mark the streams by hand for now.'};
+  const prompt='You check household waste segregation for a housing society in India. The photo shows what ONE flat handed to the collector today: up to four colour-coded bins or bags: green = wet (food, kitchen, garden), blue = dry (paper, plastic, metal, glass, cloth), red = sanitary (diapers, pads, tissues), black or labelled = special care (batteries, bulbs, medicines, paint, e-waste). For each stream decide: "clean" (only the right waste), "contaminated" (wrong items mixed in), or "absent" (not visible). If the photo is not of waste, mark everything "absent". Reply with ONLY this JSON and nothing else: {"wet":"clean|contaminated|absent","dry":"...","san":"...","spc":"...","issues":["max 3 short phrases naming wrong items and where"],"confidence":"high|medium|low"}';
+  try{const r=await s(prompt,{images:[blob],modelTier:'quick'});const t=r.text||'';const j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));return j}
+  catch(e){if(e&&e.code==='not_granted'){S.sample=false;return{err:'AI check was not allowed. Mark the streams by hand.'}}if(e&&e.code==='rate_limited')return{err:'AI check is busy, try again in a minute.'};return{err:'Could not read the photo. Mark the streams by hand.'}}
+}
+
+/* ---------- views ---------- */
+function vCollect(){
+  const F=flats(),T=today(),done=S.days[T]?.checks||{},nDone=F.filter(f=>done[f]).length;
+  const towers=[...new Set(F.map(towerOf))];const tw=S.tower&&towers.includes(S.tower)?S.tower:towers[0];
+  const cur=S.cur;
+  let h=`<div class="grid g2"><div class="card"><div class="row" style="justify-content:space-between"><h2>${L("Today's round",'आज का राउंड')}</h2><button id="lang">${S.lang==='en'?'हिंदी':'English'}</button></div>
+  <p class="mute">${esc(S.cfg.name)} · ${nDone}/${F.length} ${L('flats checked today','फ्लैट आज जाँचे गए')}</p>
+  <div class="bar"><span>${L('Progress','प्रगति')}</span><div><i style="width:${F.length?100*nDone/F.length:0}%;background:var(--wet)"></i></div><em>${F.length?Math.round(100*nDone/F.length):0}%</em></div>
+  <div class="row" style="margin:12px 0"><label class="btn pri">${L('Scan flat QR','फ्लैट QR स्कैन करें')}<input type="file" accept="image/*" capture="environment" id="qrin"></label>
+  <input id="who" placeholder="${L('Collector name','कलेक्टर का नाम')}" value="${esc(ls('ss_who',''))}" style="flex:1;min-width:140px"></div>
+  <div class="row" style="margin-bottom:8px">${towers.map(t=>`<button data-tw="${esc(t)}" class="${t===tw?'pri':''}">${L('Tower','टावर')} ${esc(t)}</button>`).join('')}</div>
+  <div class="flats">${F.filter(f=>towerOf(f)===tw).map(f=>`<button data-f="${esc(f)}" class="${done[f]?'done':''} ${S.flat===f?'sel':''}">${esc(f)}</button>`).join('')}</div>
+  <p class="mute">${L('Green = already checked today. Tap a flat or scan its sticker.','हरा = आज जाँच हो चुकी। फ्लैट चुनें या स्टिकर स्कैन करें।')}</p></div>`;
+  h+=`<div class="card" id="chk">`;
+  if(!S.flat)h+=`<h2>${L('Pick a flat to start','शुरू करने के लिए फ्लैट चुनें')}</h2><p class="mute">${L('Each check takes about 10 seconds: scan, snap one photo, tap ✓ or ✗ for each bin, save.','हर जाँच लगभग 10 सेकंड: स्कैन, एक फोटो, हर डिब्बे पर ✓ या ✗, सेव।')}</p>`;
+  else{
+    h+=`<div class="row" style="justify-content:space-between"><h2>${L('Flat','फ्लैट')} ${esc(S.flat)}</h2><span class="timer" id="tm">0.0 s</span></div>`;
+    if(done[S.flat])h+=`<p class="mute">${L('Already checked today; saving again replaces it.','आज जाँच हो चुकी है; दोबारा सेव करने पर बदल जाएगा।')}</p>`;
+    for(const [k,en,hi,c,desc] of ST){const v=cur.s[k];const ai=S.res&&!S.res.err?S.res[k]:null;
+      h+=`<div class="stream" style="--c:${c}"><div><b>${L(en,hi)}</b><small>${ai==='contaminated'?'⚠ AI: mixed':ai==='clean'?'AI: looks clean':esc(desc)}</small></div><button data-s="${k}" data-v="1" class="${v===1?'y':''}" aria-label="${en} clean">✓</button><button data-s="${k}" data-v="0" class="${v===0?'n':''}" aria-label="${en} mixed">✗</button></div>`}
+    h+=`<div class="row" style="margin-top:12px"><label class="btn">📷 ${L('Photo + AI check','फोटो + AI जाँच')}<input type="file" accept="image/*" capture="environment" id="ph"></label>${S.thumb?`<img class="thumb" alt="Bin photo" src="${S.thumb}">`:''}</div>`;
+    if(S.busy)h+=`<div class="ai">${L('Checking the photo for mixed waste…','फोटो जाँची जा रही है…')}</div>`;
+    else if(S.res&&S.res.err)h+=`<div class="ai">${esc(S.res.err)}</div>`;
+    else if(S.res){const bad=ST.filter(([k])=>S.res[k]==='contaminated');h+=`<div class="ai ${bad.length?'warn':''}"><b>${bad.length?L('Contamination found','मिलावट मिली'):L('No contamination seen','कोई मिलावट नहीं')}</b>${(S.res.issues||[]).length?': '+esc(S.res.issues.join('; ')):''} <span class="mute">(${esc(S.res.confidence||'')} confidence)</span></div>`}
+    h+=`<div class="row" style="margin-top:14px"><button class="pri" id="save" style="flex:1">${L('Save & next flat','सेव करें और अगला फ्लैट')}</button><button id="skip">${L('Not at home','घर पर नहीं')}</button></div>`;
+  }
+  return h+`</div></div>`;
+}
+function vResident(){
+  const F=flats();const f=F.includes(S.rflat)?S.rflat:F[0];const w=back(7),fs=flatStats(f,w);const [cls,lab]=status(fs.score);
+  const weeks=[0,1,2,3].map(i=>flatStats(f,back(7,ago(7*i))).score).reverse();
+  const tw=F.filter(x=>towerOf(x)===towerOf(f)).map(x=>[x,flatStats(x,w).score]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
+  const rank=tw.findIndex(x=>x[0]===f)+1;const m30=flatStats(f,back(30));
+  const weak=ST.map(([k])=>[k,fs.st[k].g?fs.st[k].o/fs.st[k].g:1]).sort((a,b)=>a[1]-b[1])[0];
+  const money=cls==='G'?`₹${S.cfg.rebate} maintenance rebate`:cls==='R'?`₹${S.cfg.surcharge} surcharge`:'No rebate or surcharge';
+  let h=`<div class="row" style="margin-bottom:14px"><label class="f">Your flat<select id="rf">${F.map(x=>`<option ${x===f?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div><div class="grid g2"><div class="card"><h2>Flat ${esc(f)}: this week</h2><div class="row" style="gap:20px;margin-top:10px"><div class="dial" style="--p:${fs.score??0};--c:var(--${cls==='G'?'ok':cls==='R'?'bad':'amb'})"><div><span class="big" style="font-size:44px">${fs.score==null?'–':Math.round(fs.score)}</span><span class="mute">/100</span></div></div>
+  <div><span class="pill ${cls}">${lab}</span><p style="margin:8px 0 0"><b>${money}</b> if the month ends like this.</p><p class="mute">${fs.n} checks this week · ${m30.clean*10} green points (30 days)${rank?` · #${rank} of ${tw.length} in Tower ${esc(towerOf(f))}`:''}</p></div></div>
+  <h3>Stream by stream (7 days)</h3><div class="bars">${ST.map(([k,en,,c])=>{const s=fs.st[k];const v=s.g?100*s.o/s.g:null;return`<div class="bar"><span>${en}</span><div><i style="width:${v??0}%;background:${c}"></i></div><em>${pct(v)}</em></div>`}).join('')}</div>
+  ${fs.n?`<div class="ai"><b>Tip for you:</b> ${esc(TIPS[weak[0]])}</div>`:''}</div>
+  <div class="card"><h2>Last 4 weeks</h2><div class="cols">${weeks.map((v,i)=>`<div><b style="color:var(--ink)">${v==null?'–':Math.round(v)}</b><i style="height:${v??0}%"></i>${i===3?'This wk':(3-i)+' wk ago'}</div>`).join('')}</div>
+  <h3>Tower ${esc(towerOf(f))} leaderboard (private)</h3><p class="mute">Other flats stay anonymous. Only you and your RWA see your flat's score.</p><div class="scroll"><table><tr><th>#</th><th>Flat</th><th class="n">Score</th></tr>${tw.slice(0,8).map((x,i)=>`<tr style="${x[0]===f?'font-weight:700':''}"><td>${i+1}</td><td>${x[0]===f?'You ('+esc(x[0])+')':'Another flat'}</td><td class="n">${Math.round(x[1])}</td></tr>`).join('')}</table></div>
+  <p class="mute">Tower average: <b>${tw.length?Math.round(tw.reduce((a,b)=>a+b[1],0)/tw.length):'–'}</b> · Society average: <b>${pct(socScore(w))}</b></p></div></div>
+  <div class="card" style="margin-top:16px"><h2>Which bin? / कौन सा डिब्बा?</h2><p class="mute">Not sure where something goes? Type it in.</p><input id="wb" placeholder="e.g. diaper, battery, milk packet" style="width:100%" autocomplete="off"><div id="wbres" class="bars" style="margin-top:10px">${wbList('')}</div></div>`;
+  return h;
+}
+function wbList(qs){qs=(qs||'').toLowerCase().trim();const L=ITEMS.filter(([n])=>!qs||n.includes(qs)).slice(0,qs?12:8);if(!L.length)return '<p class="mute">Not in our list yet. When in doubt, ask your housekeeping staff: never put it in wet.</p>';return L.map(([n,k])=>{const st=ST.find(x=>x[0]===k);return`<div class="bar" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(n)}</span><span class="pill" style="background:${st[3]};${k==='spc'?'color:var(--bg)':''}">${st[1]} · ${st[2]}</span></div>`}).join('')}
+function vRwa(){
+  const F=flats(),T=today(),w=back(7),pw=back(7,ago(7));const sc=socScore(w),psc=socScore(pw);
+  const done=S.days[T]?.checks||{};const nDone=F.filter(f=>done[f]).length;
+  let secs=[];for(const d of w)for(const r of Object.values(S.days[d]?.checks||{}))if(r.ms&&r.ms<120000)secs.push(r.ms/1000);
+  const avgS=secs.length?secs.reduce((a,b)=>a+b,0)/secs.length:null;
+  const stats=F.map(f=>[f,flatStats(f,w)]);const cnt={G:0,A:0,R:0,N:0};for(const [,s] of stats)cnt[status(s.score)[0]]++;
+  const d14=back(14).reverse();const towers=[...new Set(F.map(towerOf))];
+  const cont=ST.map(([k,en,,c])=>{let g=0,b=0;for(const [,s] of stats){g+=s.st[k].g;b+=s.st[k].g-s.st[k].o}return[en,c,g?100*b/g:null]});
+  const reds=stats.filter(([,s])=>status(s.score)[0]==='R').sort((a,b)=>a[1].score-b[1].score);
+  const m=back(30);const ms=F.map(f=>[f,flatStats(f,m)]);const reb=ms.filter(([,s])=>status(s.score)[0]==='G').length,sur=ms.filter(([,s])=>status(s.score)[0]==='R').length;
+  const kgd=back(30).filter(d=>S.days[d]?.kg);const tot={wet:0,dry:0,san:0,spc:0};for(const d of kgd)for(const k in tot)tot[k]+=+S.days[d].kg[k]||0;const kt=S.days[T]?.kg||{};
+  const avgKg=kgd.length?Object.values(tot).reduce((a,b)=>a+b,0)/kgd.length:null;
+  let h=`<div class="kpis"><div class="kpi"><span>Segregation rate, 7 days</span><b>${pct(sc)}</b><span>${sc!=null&&psc!=null?(sc>=psc?'▲ ':'▼ ')+Math.abs(Math.round(sc-psc))+' pts vs last week':'Flat-level, verified'}</span></div>
+  <div class="kpi"><span>Flats checked today</span><b>${nDone}/${F.length}</b><span>Doorstep coverage</span></div>
+  <div class="kpi"><span>Avg time per flat</span><b>${avgS==null?'–':avgS.toFixed(1)+' s'}</b><span>Pilot target: under 10 s</span></div>
+  <div class="kpi"><span>Flats by status</span><b><span class="pill G">${cnt.G}</span> <span class="pill A">${cnt.A}</span> <span class="pill R">${cnt.R}</span></b><span>${cnt.N} with no data</span></div></div>
+  <div class="grid g2" style="margin-top:16px"><div class="card"><h2>Daily segregation rate, last 14 days</h2><div class="cols">${d14.map(d=>{const v=dayRate(d);return`<div><i style="height:${v??0}%;${v!=null&&v<S.cfg.red?'background:var(--bad)':v!=null&&v<S.cfg.green?'background:var(--amb)':''}"></i>${d.slice(8)}</div>`}).join('')}</div>
+  <h3>Towers (7 days)</h3><div class="bars">${towers.map(t=>{const xs=stats.filter(([f])=>towerOf(f)===t).map(([,s])=>s.score).filter(v=>v!=null);const a=xs.length?xs.reduce((p,q)=>p+q,0)/xs.length:null;return`<div class="bar"><span>Tower ${esc(t)}</span><div><i style="width:${a??0}%;background:var(--band)"></i></div><em>${pct(a)}</em></div>`}).join('')}</div>
+  <h3>Where the mixing happens (share of handovers mixed)</h3><div class="bars">${cont.map(([en,c,v])=>`<div class="bar"><span>${en}</span><div><i style="width:${v??0}%;background:${c}"></i></div><em>${pct(v)}</em></div>`).join('')}</div></div>
+  <div class="card"><h2>Act on it</h2><p class="mute">Red flats this week (below ${S.cfg.red}). Copy a reminder and send it on WhatsApp.</p>
+  ${reds.length?`<div class="scroll"><table><tr><th>Flat</th><th class="n">Score</th><th>Weakest</th><th></th></tr>${reds.slice(0,8).map(([f,s])=>{const wk=ST.map(([k,en])=>[en,k,s.st[k].g?s.st[k].o/s.st[k].g:1]).sort((a,b)=>a[2]-b[2])[0];return`<tr><td>${esc(f)}</td><td class="n">${Math.round(s.score)}</td><td>${wk[0]}</td><td><button data-rem="${esc(f)}" data-k="${wk[1]}">Copy</button></td></tr>`}).join('')}</table></div>`:'<p>No red flats this week.</p>'}
+  <h3>This month's money (per by-laws)</h3><table><tr><td>${reb} Green flats × ₹${S.cfg.rebate} rebate</td><td class="n">−₹${(reb*S.cfg.rebate).toLocaleString('en-IN')}</td></tr><tr><td>${sur} Red flats × ₹${S.cfg.surcharge} surcharge</td><td class="n">+₹${(sur*S.cfg.surcharge).toLocaleString('en-IN')}</td></tr><tr><th>Net to maintenance fund</th><th class="n">${(()=>{const n=sur*S.cfg.surcharge-reb*S.cfg.rebate;return(n<0?'−':'+')+'₹'+Math.abs(n).toLocaleString('en-IN')})()}</th></tr></table></div></div>
+  <div class="card" style="margin-top:16px"><h2>Compliance: SWM Rules 2026</h2><p class="mute">Enter today's weigh-in (kg per stream). It builds the daily log you need for the bulk-generator annual return.</p>
+  <div class="row">${ST.map(([k,en])=>`<label class="f" style="width:120px">${en} kg<input type="number" min="0" step="0.1" id="kg_${k}" value="${esc(kt[k]??'')}"></label>`).join('')}<button class="pri" id="kgsave" style="align-self:flex-end">Save weigh-in</button></div>
+  <div class="kpis" style="margin-top:12px"><div class="kpi"><span>Logged days (30)</span><b>${kgd.length}</b></div><div class="kpi"><span>Avg waste per day</span><b>${avgKg==null?'–':avgKg.toFixed(0)+' kg'}</b><span>${avgKg==null?'':avgKg>=100?'Bulk generator (≥100 kg/day)':'Below the 100 kg/day threshold'}</span></div>${ST.map(([k,en])=>`<div class="kpi"><span>${en}, 30 days</span><b>${tot[k].toFixed(0)} kg</b></div>`).join('')}</div>
+  <div class="row noprint" style="margin-top:12px"><button id="csv">Copy CPCB log (CSV)</button><span class="mute">Daily kg per stream + verified segregation rate, ready to paste into a sheet.</span></div><textarea id="csvout" hidden readonly></textarea></div>`;
+  return h;
+}
+function vSetup(){
+  const c=S.cfg,F=flats();
+  return `<div class="grid g2"><div class="card"><h2>Society setup</h2><div class="grid" style="gap:10px">
+  <label class="f">Society name<input id="c_name" value="${esc(c.name)}"></label>
+  <div class="row"><label class="f" style="flex:2">Towers (comma separated)<input id="c_towers" value="${esc(c.towers)}"></label><label class="f" style="flex:1">Floors<input type="number" min="1" max="40" id="c_floors" value="${esc(c.floors)}"></label><label class="f" style="flex:1">Flats / floor<input type="number" min="1" max="12" id="c_perFloor" value="${esc(c.perFloor)}"></label></div>
+  <h3>By-law settings</h3><div class="row"><label class="f" style="flex:1">Green from score<input type="number" id="c_green" value="${esc(c.green)}"></label><label class="f" style="flex:1">Red below score<input type="number" id="c_red" value="${esc(c.red)}"></label></div>
+  <div class="row"><label class="f" style="flex:1">Monthly rebate ₹<input type="number" id="c_rebate" value="${esc(c.rebate)}"></label><label class="f" style="flex:1">Monthly surcharge ₹<input type="number" id="c_surcharge" value="${esc(c.surcharge)}"></label></div>
+  <button class="pri" id="csave">Save setup (${F.length} flats)</button></div></div>
+  <div class="card"><h2>Demo data</h2><p class="mute">Fills the last 14 days with made-up checks so the dashboards have something to show. It is sample data, not pilot results: clear it before real use.</p><div class="row"><button id="demo">Load 14-day sample</button><button id="clear">Clear all checks</button></div><p class="mute" id="dmsg"></p>
+  <h3>How the pilot runs</h3><p class="mute">1. Print the stickers below, one per door. 2. Housekeeping staff open the Collector tab each morning. 3. Residents open the Resident tab to see their score. 4. The RWA reviews the dashboard weekly and applies rebates per by-laws.</p></div></div>
+  <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h2>QR door stickers</h2><span class="mute">Screenshot or print this sheet</span></div><div class="qrs" style="margin-top:10px">${F.map(f=>{let svg='';try{const q=qrcode(0,'M');q.addData('SEGRI:'+f);q.make();svg=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){svg='<p>QR library offline</p>'}return`<div class="qr">${svg}<b>${esc(f)}</b><small>${esc(c.name)} · SegriScore</small></div>`}).join('')}</div></div>`;
+}
+
+function render(){
+  const v=S.view;for(const a of document.querySelectorAll('nav a'))a.classList.toggle('on',a.dataset.v===v);
+  const banner=Object.values(S.days).some(d=>d.sample)?`<div class="banner">Showing <b>sample data</b> for the demo. Clear it in Setup before a real pilot.</div>`:'';
+  const app=$('#app');const keep=document.activeElement&&document.activeElement.id;
+  if(v==='collect'&&keep&&/^(who)$/.test(keep))return; // don't wipe input while typing
+  if(v==='rwa'&&keep&&/^kg_/.test(keep))return;
+  if(v==='setup'&&keep&&/^c_/.test(keep))return;
+  if(v==='resident'&&keep==='wb')return;
+  app.innerHTML=banner+(v==='resident'?vResident():v==='rwa'?vRwa():v==='setup'?vSetup():vCollect());
+}
+function route(){const h=location.hash.slice(1);S.view=['collect','resident','rwa','setup'].includes(h)?h:'collect';render()}
+
+function pick(f){S.flat=f;S.t0=performance.now();S.cur={s:{wet:null,dry:null,san:null,spc:null}};S.res=null;S.thumb=null;S.busy=false;S.tower=towerOf(f);render()}
+function nextFlat(){const F=flats(),done=S.days[today()]?.checks||{};const i=F.indexOf(S.flat);const rest=F.slice(i+1).concat(F.slice(0,i)).filter(f=>!done[f]&&f!==S.flat);if(rest.length)pick(rest[0]);else{S.flat=null;render();toast('All flats done for today')}}
+async function save(home){
+  const who=($('#who')?.value||'').trim();lss('ss_who',who);
+  const r={s:home?{wet:null,dry:null,san:null,spc:null}:S.cur.s,ms:Math.round(performance.now()-S.t0),at:new Date().toISOString(),by:who,ai:S.res&&!S.res.err?{wet:S.res.wet||null,dry:S.res.dry||null,san:S.res.san||null,spc:S.res.spc||null,issues:(S.res.issues||[]).slice(0,3)}:null,away:!!home};
+  if(!home&&recScore(r)==null){toast('Tap ✓ or ✗ for at least one bin');return}
+  const f=S.flat;try{await writeDay(today(),{checks:{[f]:r}});toast((home?'Marked away: ':'Saved ')+f+' · '+(r.ms/1000).toFixed(1)+' s');nextFlat()}catch(e){toast(e&&e.code==='quota_exceeded'?'Storage full: clear old checks in Setup':'Could not save, try again')}
+}
+async function readQR(file){
+  if(typeof jsQR!=='function'){toast('QR reader needs internet: pick the flat from the list');return}
+  const c=await shrink(file,1200);const d=c.getContext('2d').getImageData(0,0,c.width,c.height);const q=jsQR(d.data,c.width,c.height);
+  if(!q){toast('No QR found, try again closer');return}
+  const f=q.data.replace(/^SEGRI:/,'');if(flats().includes(f))pick(f);else toast('Sticker '+f+' is not in this society');
+}
+async function photo(file){
+  const c=await shrink(file,1024);S.thumb=c.toDataURL('image/jpeg',.6);S.busy=true;S.res=null;render();
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));const res=await aiCheck(blob);S.busy=false;S.res=res;
+  if(!res.err&&S.cur)for(const [k] of ST){if(res[k]==='contaminated')S.cur.s[k]=0;else if(res[k]==='clean'&&S.cur.s[k]==null)S.cur.s[k]=1}
+  render();
+}
+async function loadDemo(){
+  const F=flats(),days=back(14);$('#dmsg').textContent='Writing sample data…';
+  const prof={};let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  for(const f of F){const x=rnd();prof[f]=x<.5?.93:x<.82?.75:.45}
+  for(let i=days.length-1;i>=0;i--){const d=days[i],lift=(days.length-1-i)*.012,checks={};
+    for(const f of F){if(rnd()<.06)continue;const p=Math.min(.99,prof[f]+lift),s={};for(const [k] of ST){const given=k==='wet'||k==='dry'||(k==='san'?rnd()<.5:rnd()<.12);s[k]=given?(rnd()<p?1:0):null}checks[f]={s,ms:Math.round(6000+rnd()*7000),at:d+'T07:30:00',by:'Sample',ai:null,away:false}}
+    const kg={wet:+(F.length*.55*(.9+rnd()*.2)).toFixed(1),dry:+(F.length*.3*(.9+rnd()*.2)).toFixed(1),san:+(F.length*.06).toFixed(1),spc:+(F.length*.01).toFixed(1)};
+    if(S.db)await S.db.doc('days/'+d).set({date:d,sample:true,checks,kg});else S.days[d]={date:d,sample:true,checks,kg};
+  }
+  if(!S.db)lss('ss_days',S.days);$('#dmsg').textContent='Sample loaded.';render();
+}
+async function clearAll(){for(const d of Object.keys(S.days))await delDay(d);if(!S.db)S.days={};render();toast('All checks cleared')}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='lang'){S.lang=S.lang==='en'?'hi':'en';render()}
+  else if(b.dataset.tw){S.tower=b.dataset.tw;render()}
+  else if(b.dataset.f)pick(b.dataset.f);
+  else if(b.dataset.s){const k=b.dataset.s,v=+b.dataset.v;S.cur.s[k]=S.cur.s[k]===v?null:v;render()}
+  else if(b.id==='save')save(false);
+  else if(b.id==='skip')save(true);
+  else if(b.id==='csave'){const g=id=>$('#c_'+id).value;const n=id=>Math.max(0,+g(id)||0);document.activeElement.blur();await saveCfg({name:g('name').trim()||'My Society',towers:g('towers').replace(/[^A-Za-z0-9,]/g,'')||'A',floors:Math.min(40,Math.max(1,n('floors'))),perFloor:Math.min(12,Math.max(1,n('perFloor'))),green:n('green'),red:n('red'),rebate:n('rebate'),surcharge:n('surcharge')});toast('Setup saved')}
+  else if(b.id==='demo'){b.disabled=true;try{await loadDemo()}catch(err){$('#dmsg').textContent='Could not write sample data.'}b.disabled=false}
+  else if(b.id==='clear'){b.disabled=true;await clearAll();b.disabled=false}
+  else if(b.id==='kgsave'){const kg={};for(const [k] of ST)kg[k]=Math.max(0,+$('#kg_'+k).value||0);document.activeElement.blur();try{await writeDay(today(),{kg});toast('Weigh-in saved')}catch(err){toast('Could not save')}}
+  else if(b.dataset.rem){const k=b.dataset.k;const st=ST.find(x=>x[0]===k);copy(`Namaste! A gentle note from ${S.cfg.name} RWA: this week flat ${b.dataset.rem} had mixed waste in the ${st[1].toLowerCase()} bin. ${TIPS[k]} Flats scoring Green get a ₹${S.cfg.rebate} maintenance rebate. Thank you!`)}
+  else if(b.id==='csv'){const rows=[['date','wet_kg','dry_kg','sanitary_kg','special_care_kg','flats_checked','verified_segregation_pct']];for(const d of back(30).reverse()){const day=S.days[d];if(!day)continue;const kg=day.kg||{};const r=dayRate(d);rows.push([d,kg.wet??'',kg.dry??'',kg.san??'',kg.spc??'',Object.keys(day.checks||{}).length,r==null?'':r.toFixed(1)])}copy(rows.map(r=>r.join(',')).join('\n'),'#csvout')}
+});
+async function copy(t,area){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){const a=$(area||'#csvout')||document.createElement('textarea');if(!a.isConnected){a.style.cssText='width:100%';$('#app').prepend(a)}a.hidden=false;a.value=t;a.select();toast('Select and copy the text')}}
+document.addEventListener('input',e=>{if(e.target.id==='wb'){const r=$('#wbres');if(r)r.innerHTML=wbList(e.target.value)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='qrin'&&t.files[0])readQR(t.files[0]);else if(t.id==='ph'&&t.files[0])photo(t.files[0]);else if(t.id==='rf'){S.rflat=t.value;lss('ss_rflat',t.value);render()}else if(t.id==='who')lss('ss_who',t.value.trim())});
+setInterval(()=>{const t=$('#tm');if(t&&S.flat)t.textContent=((performance.now()-S.t0)/1000).toFixed(1)+' s'},100);
+window.addEventListener('hashchange',route);
+S.rflat=ls('ss_rflat',null);loadLocal();setMode();route();initDb();
+}
+</script>
+</body>
+</html>
